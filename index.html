@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reto de los números cuánticos</title>
+<style>
+:root{--n:#2563eb;--l:#7c3aed;--m:#c2620a;--s:#15803d;--ink:#17233c}
+*{box-sizing:border-box}body{margin:0;font:17px/1.55 system-ui,sans-serif;background:#eef4fb;color:var(--ink)}
+main,dialog{max-width:860px;margin:auto;padding:14px}
+.card{background:#fff;border:1px solid #d8e2f0;border-radius:18px;padding:18px;margin:12px 0}
+h1{font-size:clamp(1.7rem,6vw,2.7rem);line-height:1.15}
+button,input,select{font:inherit;border-radius:12px;border:2px solid #b8c7dd;padding:10px 16px;background:#fff;color:inherit}
+button{cursor:pointer;min-height:46px;margin:3px}.go{background:var(--n);border-color:var(--n);color:#fff;font-weight:700}
+.sel{background:#dbeafe;border-color:var(--n)}
+.n{color:var(--n)}.l{color:var(--l)}.m{color:var(--m)}.s{color:var(--s)}b.n,b.l,b.m,b.s{font-size:1.1em}
+.f{border:2px solid #e3eaf5;border-radius:14px;padding:10px;margin:10px 0}
+.f.ok{border-color:#16a34a;background:#ecfdf3}.f.ko{border-color:#dc2626;background:#fef2f2}
+.boxes{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.cell{text-align:center;color:var(--m);font-weight:700}
+.box{width:62px;height:70px;border:3px solid var(--l);border-radius:10px;background:#fff;display:flex;justify-content:center;align-items:center;font-size:36px;color:var(--ink);padding:0;margin:0}
+.box i{font-style:normal}.hi{color:#e11d48;background:#fde047;border-radius:6px}
+.anim i{opacity:0;animation:in .4s forwards}@keyframes in{from{opacity:0;transform:translateY(-18px)}to{opacity:1}}
+progress{width:100%;height:14px}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{border:1px solid #d8e2f0;padding:6px;text-align:center}
+.cloud{display:inline-block;width:70px;height:70px;border-radius:50%;background:radial-gradient(#7c3aedcc,#7c3aed44 45%,transparent 70%)}
+.lobe{width:50px;height:34px;margin:18px 0}
+dialog{border:0;border-radius:18px;width:95%}
+#dip{border:10px double var(--n);text-align:center}
+@media print{body{background:#fff}body *{visibility:hidden}#dip,#dip *{visibility:visible}#dip{position:absolute;left:0;top:0;width:100%}}
+@media(prefers-reduced-motion:reduce){.anim i{animation-duration:.01s}}
+</style></head><body><main id="app"></main><dialog id="dlg"></dialog>
+<script>
+const KEY='retoCuantico1',L='spdf',PM=['+½','−½'];
+const BLOCKS=['Valores posibles','Combinaciones','Leer diagramas','Construir diagramas','Electrón diferenciador','Repaso combinado'];
+const SYM='H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn'.split(' ');
+let S=null;
+const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const sg=x=>x>0?'+'+x:x<0?'−'+-x:'0';
+const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const fill=(l,e)=>{const m=2*l+1,a=Array(m).fill('');for(let i=0;i<e;i++)a[i%m]+=i<m?'u':'d';return a};
+const last=(l,e)=>{const m=2*l+1;return{ml:(e-1)%m-l,ms:e>m?'−½':'+½'}};
+function config(Z){const out=[];for(const s of ['1s','2s','2p','3s','3p','4s','3d']){if(Z<=0)break;const c=Math.min(Z,2*(2*L.indexOf(s[1])+1));out.push([s,c]);Z-=c}return out}
+const cfgText=c=>c.map(([s,e])=>s+'<sup>'+e+'</sup>').join(' ');
+
+const F=(t,label,ans,o={})=>({t,label,ans,...o});
+const qn=(n,l,ml,ms)=>[F('txt','<b class="n">n</b>',''+n,{tag:'n'}),F('txt','<b class="l">l</b>',''+l,{tag:'l'}),F('txt','<b class="m">mₗ</b>',sg(ml),{tag:'ml'}),F('one','<b class="s">mₛ</b>',ms,{opts:PM,tag:'ms'})];
+
+function q1(){const t=rnd(7),n=1+rnd(5),l=rnd(4),c=L[l];
+ const multi=(q,ans,opts,tag,h,e)=>({key:'1'+q,q,f:[F('multi','Marca todas las correctas',ans,{opts,tag})],h,e});
+ const one=(q,ans,opts,tag,h,e)=>({key:'1'+q,q,f:[F('one','Elige una',ans,{opts,tag})],h,e});
+ const nums=a=>a.map(String);
+ if(t==0)return multi(`Si n = ${n}, ¿qué valores puede tomar l?`,nums(range(0,n-1)),nums(range(0,5)),'l','l depende de n y empieza en 0.',`l va de 0 a n − 1 = ${n-1}.`);
+ if(t==1)return multi(`Si l = ${l}, ¿qué valores puede tomar mₗ?`,range(-l,l).map(sg),range(-4,4).map(sg),'ml','Hay valores negativos, cero y positivos.',`mₗ son los enteros de −${l} a +${l}.`);
+ if(t==2)return one(`¿Qué valor de l corresponde al subnivel ${c}?`,''+l,['0','1','2','3'],'l','Recuerda el orden s, p, d, f.','s=0, p=1, d=2, f=3.');
+ if(t==3)return one(`¿Cuántos orbitales tiene el subnivel ${c}?`,''+(2*l+1),['1','3','5','7'],'ml','Hay un orbital por cada valor de mₗ.',`Son 2l + 1 = ${2*l+1}.`);
+ if(t==4)return one(`¿Cuántos electrones caben como máximo en un subnivel ${c}?`,''+(4*l+2),['2','6','10','14'],'ml','Cada orbital admite 2.',`2·(2l + 1) = ${4*l+2}.`);
+ if(t==5)return one(`¿Cuántos orbitales hay en total en el nivel n = ${n}?`,''+n*n,['1','4','9','16','25'],'n','Suma los orbitales de cada subnivel.',`Hay n² = ${n*n} orbitales.`);
+ return multi('¿Cuáles son los posibles valores de mₛ?',PM,['+1','+½','0','−½','−1'],'ms','Solo hay dos.','mₛ puede ser +½ o −½.')}
+
+function q2(){let n=1+rnd(4),l=rnd(n),ml=rnd(2*l+1)-l,ms=pick(PM);const bad=pick(['Ninguno','Ninguno','n','l','mₗ','mₛ']);
+ if(bad=='n'){n+=1.5;l=rnd(2);ml=0}
+ if(bad=='l'){l=n+rnd(2);ml=rnd(3)-1}
+ if(bad=='mₗ')ml=(l+1+rnd(2))*pick([1,-1]);
+ if(bad=='mₛ')ms=pick(['+1','−1','0']);
+ const t=`(${String(n).replace('.',',')}, ${l}, ${sg(ml)}, ${ms})`,ok=bad=='Ninguno';
+ return{key:'2'+t,q:`¿Es posible la combinación (n, l, mₗ, mₛ) = <b>${t}</b>?`,f:[F('one','La combinación es',ok?'Válida':'Inválida',{opts:['Válida','Inválida'],tag:'comb'}),F('one','Número cuántico que incumple las reglas',bad,{opts:['Ninguno','n','l','mₗ','mₛ'],tag:{n:'n',l:'l','mₗ':'ml','mₛ':'ms'}[bad]||'comb'})],
+ h:'Revisa en orden: n, después l, después mₗ y por último mₛ.',e:'n: entero ≥ 1. l: de 0 a n − 1. mₗ: de −l a +l. mₛ: +½ o −½.',s:ok?'Los cuatro valores cumplen las reglas.':`El valor de ${bad} no está permitido; los demás son compatibles.`}}
+
+function q3(l=rnd(4)){const n=Math.max(l+1,1+rnd(5)),e=1+rnd(4*l+2),k=rnd(e),m=2*l+1,ml=k%m-l,ms=PM[k<m?0:1];
+ return{key:`3${n}${l}${e}${k}`,q:`Escribe los cuatro números cuánticos del electrón resaltado en este subnivel <b>${n}${L[l]}</b>.`,d:{boxes:fill(l,e),l,hi:k},f:qn(n,l,ml,ms),h:'n y l salen del nombre del subnivel. Para mₗ mira debajo de la caja.',e:'Flecha hacia arriba: mₛ = +½. Hacia abajo: mₛ = −½.',s:`${n}${L[l]} da n = ${n} y l = ${l}. La caja es mₗ = ${sg(ml)} y la flecha indica mₛ = ${ms}.`,anim:fill(l,e),al:l}}
+
+function q4(l=1+rnd(3)){const n=l+1+(l<3?rnd(2):rnd(2)),e=2+rnd(4*l);
+ return{key:`4${n}${l}${e}`,q:`Coloca los electrones de <b>${n}${L[l]}<sup>${e}</sup></b>.`,f:[F('diag','Diagrama de orbitales',fill(l,e),{l,e,free:1,tag:'diag'})],h:`Deben ser ${e} flechas. Primero desaparea, después empareja.`,e:'Hund: máximo número de electrones desapareados con el mismo espín. Pauli: en un orbital, dos como mucho y opuestos.',s:'Una solución válida es la siguiente (también lo son sus equivalentes).',anim:fill(l,e),al:l}}
+
+function atom(Z,ion){const sym=SYM[Z-1],q=ion||0,E=Z-q,c=config(E),[sub,e]=c[c.length-1],n=+sub[0],l=L.indexOf(sub[1]),x=last(l,e);
+ const name=q?sym+'<sup>'+(Math.abs(q)>1?Math.abs(q):'')+(q>0?'+':'−')+'</sup>':sym;
+ const f=[F('cfg','Configuración electrónica (ej.: 1s2 2s2 2p1)',Object.fromEntries(c),{tag:'cfg'})];
+ if(q)f.unshift(F('txt','Número de electrones',''+E,{tag:'ion'}));
+ else f.push(F('txt','Subnivel del electrón diferenciador',sub,{tag:'dif'}),F('diag','Diagrama de ese subnivel (según la convención)',fill(l,e),{l,e,pickL:1,tag:'diag'}));
+ return{key:'a'+Z+','+q,q:q?`Ion <b>${name}</b> (Z = ${Z}). Da los números cuánticos del último electrón colocado según la convención.`:`Elemento <b>${sym}</b>, Z = ${Z}. Estudia su electrón diferenciador.`,f:f.concat(qn(n,l,x.ml,x.ms)),
+ h:q?'Catión: resta la carga a Z. Anión: súmala.':'Llena los subniveles según Moeller: 1s 2s 2p 3s 3p 4s 3d.',
+ e:`Reparte ${E} electrones. El último subnivel que se llena contiene el electrón buscado; aplica Hund de izquierda a derecha.`,
+ s:`${E} electrones: ${cfgText(c)}. El último subnivel es ${sub} con ${e} e⁻: n = ${n}, l = ${l}, mₗ = ${sg(x.ml)}, mₛ = ${x.ms}.`,anim:fill(l,e),al:l}}
+
+function build(){const used=new Set(),out=[];
+ const add=(b,g)=>{let x,i=0;do x=g();while(used.has(x.key)&&++i<200);used.add(x.key);out.push({...x,b,v:[],ok:[],tries:0,done:0,first:0})};
+ range(1,5).forEach(()=>add(0,q1));range(1,5).forEach(()=>add(1,q2));
+ mix([0,1,2,3,1+rnd(3)]).forEach(l=>add(2,()=>q3(l)));
+ mix([1,1,2,2,3]).forEach(l=>add(3,()=>q4(l)));
+ [[3,10],[11,20],[11,20],[21,30],[21,30]].forEach(([a,b])=>add(4,()=>{let z;do z=a+rnd(b-a+1);while(z==24||z==29);return atom(z)}));
+ const ions=mix([[11,1],[12,2],[13,3],[8,-2],[17,-1],[9,-1],[19,1],[20,2],[16,-2],[7,-3]]);
+ mix([()=>atom(...ions[0]),()=>atom(...ions[1]),q2,q3,q4]).forEach(g=>add(5,g));return out}
+
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+
+function boxes(a,l,o={}){let k=0;const m=2*l+1;
+ return '<div class="boxes'+(o.anim?' anim':'')+'">'+a.map((c,i)=>{const arrows=[...c].map((d,j)=>{const idx=j*m+i;k++;return `<i class="${o.hi===idx?'hi':''}" style="animation-delay:${idx*.3}s">${d=='u'?'↑':'↓'}</i>`}).join('');
+ return `<div class="cell"><${o.click!=null?`button data-box="${o.click},${i}" aria-label="Orbital ${sg(i-l)}"`:'div'} class="box">${arrows}</${o.click!=null?'button':'div'}><div>${sg(i-l)}</div></div>`}).join('')+'</div>'}
+
+function moeller(){const p=(n,l)=>[40+l*65,25+(n-1)*34];let s='';
+ for(let t=1;t<9;t++){const a=[];for(let n=1;n<8;n++){const l=t-n;if(l>=0&&l<n&&l<4)a.push(p(n,l))}if(a.length){const[x,y]=a[0],[u,v]=a[a.length-1];s+=`<line x1="${x+24}" y1="${y-13}" x2="${u-24}" y2="${v+13}" stroke="#93b4f5" stroke-width="3"/>`}}
+ for(let n=1;n<8;n++)for(let l=0;l<Math.min(n,4)&&n+l<9;l++){const[x,y]=p(n,l);s+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-weight="700">${n}${L[l]}</text>`}
+ return `<svg viewBox="0 0 280 250" style="max-width:300px;width:100%" role="img" aria-label="Diagrama de Moeller">${s}</svg>`}
+
+const theory=()=>`<div class="card"><h2>Los cuatro números cuánticos</h2><div class="scroll"><table><tr><th>Número</th><th>Indica</th><th>Valores</th></tr>
+<tr><td><b class="n">n</b> principal</td><td>Nivel energético</td><td>1, 2, 3, 4…</td></tr><tr><td><b class="l">l</b> secundario o azimutal</td><td>Tipo de subnivel</td><td>0 a n − 1 (s=0, p=1, d=2, f=3)</td></tr>
+<tr><td><b class="m">mₗ</b> magnético</td><td>Proyección del momento angular orbital</td><td>enteros de −l a +l</td></tr><tr><td><b class="s">mₛ</b> espín</td><td>Espín del electrón</td><td>↑ +½, ↓ −½</td></tr></table></div></div>
+<div class="card"><h2>Subniveles y orbitales</h2><div class="scroll"><table><tr><th>Subnivel</th><th><b class="l">l</b></th><th>Orbitales</th><th><b class="m">mₗ</b></th><th>Máx. e⁻</th></tr>${[0,1,2,3].map(l=>`<tr><td>${L[l]}</td><td>${l}</td><td>${2*l+1}</td><td>${range(-l,l).map(sg).join(', ')}</td><td>${4*l+2}</td></tr>`).join('')}</table></div>
+${[0,1,2,3].map(l=>`<b>${L[l]}</b>`+boxes(Array(2*l+1).fill(''),l)).join('')}
+<p>Un orbital es una <b>región de probabilidad</b>, no una órbita circular.</p><span class="cloud"></span> s &nbsp; <span class="cloud lobe"></span><span class="cloud lobe"></span> p</div>
+<div class="card"><h2>Reglas de llenado</h2><p><b>Aufbau:</b> se ocupan primero los subniveles de menor energía (diagrama de Moeller).</p>${moeller()}
+<p><b>Pauli:</b> dos electrones de un átomo no pueden tener los cuatro números iguales; en un orbital caben dos, con espines opuestos.</p>${boxes(['ud'],0)}
+<p><b>Hund:</b> en orbitales de igual energía, primero un electrón en cada uno con espines paralelos.</p>${boxes(['u','u','u'],1,{anim:1})}
+<p><b>Convención de esta actividad:</b> primero ↑ de izquierda a derecha y después ↓ de izquierda a derecha. Sirve para dar una respuesta única; no es un orden físico obligatorio entre orbitales degenerados.</p></div>`;
+
+const head=()=>{const done=S.ex.filter(x=>x.done).length,a=S.ex.filter(x=>x.first).length;
+ return `<div class="card"><progress max="30" value="${done}"></progress><div>Ejercicio ${Math.min(S.i+1,30)} de 30. Aciertos al primer intento: ${a} (${done?Math.round(100*a/done):0} %)</div><button data-a="help">Consultar teoría</button></div>`};
+
+function widget(x,f,k){const v=x.v[k],lock=x.ok[k]===true||x.done;
+ let h=`<div class="f ${x.ok[k]===true?'ok':x.ok[k]===false?'ko':''}"><div>${f.label}${x.ok[k]===true?' ✔':x.ok[k]===false?' ✘':''}</div>`;
+ if(f.t=='one'||f.t=='multi')h+=f.opts.map(o=>`<button data-opt="${k}" data-v="${o}" class="${[].concat(v||[]).includes(o)?'sel':''}" ${lock?'disabled':''}>${o}</button>`).join('');
+ else if(f.t=='diag'){const l=f.pickL?x.pl:f.l;
+  if(!lock){if(f.pickL)h+='Tipo de cajas: '+[0,1,2,3].map(i=>`<button data-pl="${i}" class="${x.pl===i?'sel':''}">${L[i]}</button>`).join('')+'<br>';
+   h+=`<button data-pen="u" class="${x.pen!='d'&&x.pen!='x'?'sel':''}">↑ Poner</button><button data-pen="d" class="${x.pen=='d'?'sel':''}">↓ Poner</button><button data-pen="x" class="${x.pen=='x'?'sel':''}">Borrar electrón</button><button data-a="clear" data-k="${k}">Reiniciar</button>`}
+  if(l!=null)h+=boxes(v||Array(2*l+1).fill(''),l,{click:lock?null:k})}
+ else h+=`<input data-in="${k}" value="${esc(v||'')}" ${lock?'disabled':''} style="width:${f.t=='cfg'?'100%':'130px'}" autocomplete="off" autocapitalize="none">`;
+ return h+'</div>'}
+
+const norm=s=>String(s||'').toLowerCase().replace(/−|–/g,'-').replace(/\s/g,'').replace(/^\+/,'');
+function parseCfg(s){s=String(s||'').replace(/[⁰¹²³⁴-⁹]/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).replace(/\[(He|Ne|Ar)\]/gi,(_,g)=>config({he:2,ne:10,ar:18}[g.toLowerCase()]).map(a=>a.join('')).join(' ')+' ').toLowerCase();
+ const o={};let dup=0;const rest=s.replace(/([1-7][spdf])\s*\^?(\d{1,2}?)(?=\s|,|\.|$|[1-7][spdf])/g,(_,a,b)=>{if(a in o)dup=1;o[a]=+b;return''});
+ return dup||/[^\s,.]/.test(rest)?null:o}
+function check(f,v,x){
+ if(v==null)return[false,'Falta responder.'];
+ if(f.t=='one')return[v===f.ans];
+ if(f.t=='multi')return[v.length==f.ans.length&&f.ans.every(a=>v.includes(a))];
+ if(f.t=='txt')return[norm(v)===norm(f.ans)];
+ if(f.t=='cfg'){const o=parseCfg(v);return[!!o&&Object.keys(o).length==Object.keys(f.ans).length&&Object.entries(f.ans).every(([k,n])=>o[k]===n)]}
+ const m=2*f.l+1,er=[];
+ if(v.length!=m)return[false,'El tipo de subnivel elegido no es correcto.'];
+ if(v.join('').length!=f.e)er.push('El número total de electrones no es correcto.');
+ if(v.some(c=>c.length>2))er.push('Ocupación máxima: en cada orbital caben 2 electrones.');
+ if(v.some(c=>/uu|dd/.test(c)))er.push('Principio de Pauli: dos electrones del mismo orbital deben tener espines opuestos.');
+ const single=v.filter(c=>c.length==1);
+ if(!er.length&&(single.length!=Math.min(f.e,2*m-f.e)||new Set(single).size>1))er.push('Regla de Hund: debe haber el máximo de electrones desapareados y con el mismo espín.');
+ if(!er.length&&!f.free&&v.some((c,i)=>[...c].sort().reverse().join('')!=f.ans[i]))er.push('Es físicamente válido, pero aquí debes seguir la convención de la actividad.');
+ return[!er.length,er.join(' ')]}
+
+const TIP={n:'Repasa el significado y los valores de n.',l:'Repasa l = 0 … n − 1 y su relación con s, p, d, f.',ml:'Repasa mₗ (de −l a +l) y el número de orbitales.',ms:'Repasa el espín: ↑ +½, ↓ −½.',comb:'Practica cómo validar las cuatro reglas en orden.',diag:'Repasa las reglas de Pauli y Hund al dibujar diagramas.',cfg:'Practica configuraciones con el diagrama de Moeller.',dif:'Identifica el último subnivel que se llena.',ion:'Recuerda que los cationes pierden electrones y los aniones los ganan.'};
+const show=f=>f.t=='cfg'?cfgText(Object.entries(f.ans)):f.t=='diag'?'ver diagrama':[].concat(f.ans).join(', ');
+
+function stats(){const a=S.ex.filter(x=>x.first).length;return{a,p:Math.round(a/.3),nota:(a/3).toFixed(1).replace('.',',')}}
+function render(){const A=document.getElementById('app');
+ if(!S||S.scr=='home'){A.innerHTML=`<div class="card"><h1>Reto de los números cuánticos</h1><p>Aprende los cuatro números cuánticos y los diagramas de orbitales. Después resuelve 30 ejercicios en 6 bloques, con pistas y diploma final.</p><label>Nombre y apellidos<br><input id="nom" style="width:100%" value="${esc(S?S.name:'')}"></label><p><button class="go" data-a="start">Comenzar</button>${S&&S.ex?'<button data-a="resume">Continuar partida guardada</button>':''}</p></div>`;return}
+ if(S.scr=='theory'){A.innerHTML=theory()+`<div class="card"><h2>Simulador</h2><label class="n">n <select id="sn">${range(1,5).map(i=>`<option>${i}</option>`).join('')}</select></label> <label class="l">subnivel <select id="sl"></select></label><div id="sim"></div></div><button class="go" data-a="go">Empezar los ejercicios</button>`;sim(1);return}
+ if(S.scr=='end')return end();
+ if(S.scr=='part'){const b=S.ex[S.i].b,a=S.ex.filter(x=>x.b==b&&x.first).length;
+  A.innerHTML=head()+`<div class="card"><h2>Bloque ${b+1} completado: ${BLOCKS[b]}</h2><p>${a} de 5 al primer intento. ${a>=4?'¡Excelente trabajo!':a>=2?'Vas por buen camino.':'Cada error enseña algo. ¡Sigue!'}</p><button class="go" data-a="nextb">Continuar</button></div>`;return}
+ const x=S.ex[S.i];
+ A.innerHTML=head()+`<div class="card"><p>Bloque ${x.b+1}: ${BLOCKS[x.b]}</p><h2>${x.q}</h2>${x.d?boxes(x.d.boxes,x.d.l,{hi:x.d.hi}):''}${x.f.map((f,k)=>widget(x,f,k)).join('')}
+ <div aria-live="polite">${x.msg||''}</div>${x.done&&x.tries>2&&x.anim?boxes(x.anim,x.al,{anim:1}):''}
+ ${x.done?'<button class="go" data-a="next">Siguiente</button>':'<button class="go" data-a="check">Comprobar respuesta</button>'}</div>`}
+
+function sim(reset){const n=+sn.value;if(reset)sl.innerHTML=range(0,Math.min(n,4)-1).map(i=>`<option value="${i}">${L[i]}</option>`).join('');
+ const l=+sl.value;document.getElementById('sim').innerHTML=`<p><b class="n">n = ${n}</b>. <b class="l">l posibles: ${range(0,n-1).join(', ')}</b> (elegido ${l}). <b class="m">mₗ: ${range(-l,l).map(sg).join(', ')}</b>. <b class="s">mₛ: +½, −½</b>. Máximo ${4*l+2} e⁻.</p>`+boxes(fill(l,4*l+2),l,{anim:1})}
+
+function submit(){const x=S.ex[S.i];x.tries++;const notes=[];
+ x.f.forEach((f,k)=>{if(x.ok[k]===true)return;const[ok,why]=check(f,x.v[k],x);x.ok[k]=ok;if(!ok){S.err[f.tag]=(S.err[f.tag]||0)+1;if(why)notes.push(why)}});
+ const all=x.ok.every(Boolean)&&x.ok.length==x.f.length;
+ if(all){x.done=1;if(x.tries==1)x.first=1;x.msg=`<p class="s"><b>${pick(['¡Correcto!','¡Muy bien!','¡Genial!'])}</b></p>`}
+ else if(x.tries==1)x.msg=`<p><b>Pista:</b> ${x.h} ${notes.join(' ')}</p>`;
+ else if(x.tries==2)x.msg=`<p><b>Explicación:</b> ${x.e} ${notes.join(' ')}</p>`;
+ else{x.done=1;x.msg=`<p><b>Solución paso a paso:</b> ${x.s||x.e}</p><ul>${x.f.map(f=>`<li>${f.label}: <b>${show(f)}</b></li>`).join('')}</ul>`}}
+
+function end(){const{a,p,nota}=stats(),top=Object.entries(S.err).sort((a,b)=>b[1]-a[1]).slice(0,3);
+ S.date=S.date||new Date().toLocaleDateString('es-ES');save();
+ const rows=BLOCKS.map((b,i)=>`<tr><td>${b}</td><td>${S.ex.filter(x=>x.b==i&&x.first).length} / 5</td></tr>`).join('');
+ document.getElementById('app').innerHTML=`<div class="card"><h2>Resultados de ${esc(S.name)}</h2><p>Fecha: ${S.date}<br>Ejercicios completados: 30<br>Aciertos al primer intento: ${a} (${p} %)<br>Nota: <b>${nota} / 10</b></p><table>${rows}</table><h3>Errores más frecuentes y repaso</h3><ul>${top.map(([t,c])=>`<li>${TIP[t]} (${c} fallos)</li>`).join('')||'<li>Sin errores. ¡Enhorabuena!</li>'}</ul></div>
+ <div class="card" id="dip"><h2>Diploma de finalización</h2><p>Se concede a</p><h1>${esc(S.name)}</h1><p>por completar el Reto de los números cuánticos con una calificación de</p><h2>${nota} / 10</h2><p>${a} de 30 aciertos al primer intento. ${S.date}</p></div><button class="go" data-a="print">Imprimir o guardar como PDF</button><button data-a="new">Nueva partida</button>`}
+
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset,a=d.a,x=S&&S.ex&&S.ex[S.i],dlg=document.getElementById('dlg');
+ if(a=='help'){dlg.innerHTML='<button data-a="close">Cerrar</button>'+theory();dlg.showModal();return}
+ if(a=='close')return dlg.close();
+ if(a=='print')return window.print();
+ if(a=='start'){const name=nom.value.trim();if(!name){nom.focus();nom.placeholder='Escribe tu nombre';return}
+  if(S&&S.ex&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Pulsa otra vez para borrar la partida guardada';return}
+  S={name,scr:'theory',ex:build(),i:0,err:{}}}
+ else if(a=='resume')S.scr=S.prev||'theory';
+ else if(a=='go')S.scr='ex';
+ else if(a=='check')submit();
+ else if(a=='next'){if(S.i%5==4)S.scr='part';else S.i++}
+ else if(a=='nextb'){if(S.i==29)S.scr='end';else{S.i++;S.scr='ex'}}
+ else if(a=='new')S={name:S.name,scr:'home'};
+ else if(a=='clear'){delete x.v[d.k]}
+ else if(d.opt!=null){const k=+d.opt;if(x.f[k].t=='multi'){const s=new Set(x.v[k]||[]);s.has(d.v)?s.delete(d.v):s.add(d.v);x.v[k]=[...s]}else x.v[k]=d.v}
+ else if(d.pen)x.pen=d.pen;
+ else if(d.pl!=null){x.pl=+d.pl;x.f.forEach((f,k)=>{if(f.t=='diag')delete x.v[k]})}
+ else if(d.box){const[k,i]=d.box.split(',').map(Number),f=x.f[k],l=f.pickL?x.pl:f.l,v=x.v[k]||Array(2*l+1).fill('');
+  if(x.pen=='x')v[i]=v[i].slice(0,-1);else if(v[i].length<3)v[i]+=x.pen||'u';x.v[k]=v}
+ else return;
+ save();render();if(a&&a!='check'&&a!='clear')scrollTo(0,0)});
+document.addEventListener('input',e=>{const k=e.target.dataset.in;if(k!=null){S.ex[S.i].v[k]=e.target.value;save()}});
+document.addEventListener('change',e=>{if(e.target.id=='sn')sim(1);if(e.target.id=='sl')sim()});
+addEventListener('pagehide',()=>S&&save());
+if(S&&S.scr!='home'){S.prev=S.scr}
+render();
+</script></body></html>
